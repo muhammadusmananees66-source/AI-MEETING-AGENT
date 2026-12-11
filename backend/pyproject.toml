@@ -1,0 +1,20 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# E501: line length, deferred to black/formatter, not a lint concern.
+# B008: Depends(...) in a function default is FastAPI's actual dependency-
+# injection API, not the "mutable default argument" bug B008 exists to
+# catch. Every FastAPI codebase either hits this same false-positive noise
+# on every route or ignores it here -- ignoring it is the standard fix,
+# documented at https://docs.astral.sh/ruff/rules/function-call-in-default-argument/
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["F401"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

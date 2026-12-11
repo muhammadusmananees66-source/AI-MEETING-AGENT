@@ -1,3 +1,20 @@
+"""
+Locust load test scenarios against a running instance of the API.
+
+Run against a real deployment (staging, or `docker compose up` locally),
+NOT against the pytest/SQLite test suite -- this hits real HTTP, needs a
+real Postgres/Redis/S3 behind it, and is meant to characterize latency and
+throughput under concurrent load, which the unit/integration suite is
+explicitly not designed to measure.
+
+Usage:
+    locust -f tests/load/locustfile.py --host http://localhost:8000
+
+Headless smoke run (what CI runs -- see .github/workflows/ci.yml):
+    locust -f tests/load/locustfile.py --host http://localhost:8000 \
+        --headless -u 5 -r 1 --run-time 20s --only-summary
+"""
+
 import io
 import random
 import uuid

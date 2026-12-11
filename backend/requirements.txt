@@ -1,0 +1,54 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+email-validator==2.3.0
+sqlalchemy==2.0.36
+asyncpg==0.30.0
+alembic==1.14.0
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+# passlib is unmaintained (last release ~2020) and incompatible with
+# bcrypt>=5.0.0, which changed from silently truncating passwords over 72
+# bytes to raising ValueError -- this breaks passlib's own internal
+# self-test (detect_wrap_bug), not anything about real user passwords.
+# See https://github.com/pyca/bcrypt/issues/1079. Pinning below 5.0 is the
+# same fix the wider ecosystem (GitLab, Ansible, kolla-ansible) landed on
+# for this exact break; the real long-term fix is migrating off passlib
+# entirely (e.g. to pwdlib), tracked as a follow-up, not done here as a
+# drive-by change alongside an urgent unblock.
+bcrypt==4.3.0
+python-multipart==0.0.20
+httpx==0.28.1
+boto3==1.35.90
+celery==5.4.0
+redis==5.2.1
+openai==1.59.6
+tenacity==9.0.0
+langgraph==0.2.60
+
+# --- RAG ---
+qdrant-client==1.12.1
+
+# --- Exports ---
+python-docx==1.1.2
+reportlab==4.2.5
+
+# --- Rate limiting ---
+slowapi==0.1.9
+
+# --- Observability ---
+prometheus-client==0.21.1
+opentelemetry-api==1.29.0
+opentelemetry-sdk==1.29.0
+opentelemetry-instrumentation-fastapi==0.50b0
+opentelemetry-instrumentation-httpx==0.50b0
+opentelemetry-instrumentation-sqlalchemy==0.50b0
+opentelemetry-exporter-otlp-proto-grpc==1.29.0
+
+# --- Testing ---
+pytest==8.3.4
+pytest-asyncio==0.25.1
+pytest-cov==6.0.0
+aiosqlite==0.20.0
+locust==2.32.4
