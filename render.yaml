@@ -1,0 +1,83 @@
+services:
+  - type: web
+    name: ai-meeting-assistant-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # No dockerCommand: this repo's Dockerfile has its own ENTRYPOINT
+    # (docker-entrypoint.sh) that runs `alembic upgrade head` then execs
+    # uvicorn on $PORT -- see that script for the full reasoning.
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # postgresql+asyncpg://... from Neon, NO ?sslmode/channel_binding
+      - key: GROQ_API_KEY
+        sync: false          # still used for speech-to-text (free) -- console.groq.com/keys
+      - key: OPENAI_API_KEY
+        sync: false          # platform.openai.com/api-keys (needs API billing credit)
+      - key: QDRANT_URL
+        sync: false          # Qdrant Cloud cluster endpoint, https://...cloud.qdrant.io
+      - key: QDRANT_API_KEY
+        sync: false          # Qdrant Cloud API key
+      - key: S3_ENDPOINT_URL
+        sync: false          # e.g. https://s3.us-west-004.backblazeb2.com
+      - key: S3_ACCESS_KEY
+        sync: false          # Backblaze B2 "keyID"
+      - key: S3_SECRET_KEY
+        sync: false          # Backblaze B2 "applicationKey"
+      - key: S3_BUCKET_NAME
+        sync: false          # must exactly match your real B2 bucket name (case-sensitive)
+      - key: S3_REGION
+        sync: false          # must match the endpoint's region code exactly, e.g. us-west-004
+
+      - key: JWT_SECRET_KEY
+        generateValue: true
+
+      # --- "Continue with Google / Microsoft" (optional) ---
+      # URL of the frontend service, used to send the browser back after
+      # sign-in, and the browser origin allowed to call this API. Example:
+      # https://ai-meeting-assistant-frontend-xxxx.onrender.com
+      - key: APP_BASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false          # JSON list, e.g. ["https://ai-meeting-assistant-frontend-xxxx.onrender.com"]
+      - key: GOOGLE_CLIENT_ID
+        sync: false          # Google Cloud Console > APIs & Services > Credentials
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        value: https://ai-meeting-assistant-api-tqro.onrender.com/api/v1/auth/oauth/google/callback
+      - key: MICROSOFT_CLIENT_ID
+        sync: false          # Azure Portal > App registrations
+      - key: MICROSOFT_CLIENT_SECRET
+        sync: false
+      - key: MICROSOFT_TENANT_ID
+        value: common
+      - key: MICROSOFT_REDIRECT_URI
+        value: https://ai-meeting-assistant-api-tqro.onrender.com/api/v1/auth/oauth/microsoft/callback
+
+      - key: TRANSCRIPTION_PROVIDER
+        value: groq
+      - key: LLM_PROVIDER
+        value: openai        # summaries, decisions, action items, risks, quality + chat
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini  # inexpensive; use gpt-4.1 for best quality
+      - key: CELERY_TASK_ALWAYS_EAGER
+        value: "true"   # no worker/Redis needed on free tier -- see app/workers/celery_app.py
+
+  # Next.js UI -- the actual client-facing product interface. Talks to the
+  # api service above over HTTPS; not connected to it any other way, so
+  # both services can be deployed/redeployed independently.
+  - type: web
+    name: ai-meeting-assistant-frontend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    envVars:
+      # Baked into the client JS bundle at build time (see the ARG/ENV
+      # lines in frontend/Dockerfile) -- not a secret, safe to commit as a
+      # fixed value. Update this if the backend service's URL ever changes.
+      - key: NEXT_PUBLIC_API_BASE_URL
+        value: https://ai-meeting-assistant-api-tqro.onrender.com/api/v1
