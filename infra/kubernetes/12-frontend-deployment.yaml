@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meeting-platform-frontend
+  namespace: meeting-platform
+  labels:
+    app: meeting-platform-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: meeting-platform-frontend
+  template:
+    metadata:
+      labels:
+        app: meeting-platform-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/your-org/meeting-platform-frontend:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NEXT_PUBLIC_API_BASE_URL
+              value: "https://api.example.com/api/v1"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: meeting-platform-frontend
+  namespace: meeting-platform
+spec:
+  selector:
+    app: meeting-platform-frontend
+  ports:
+    - port: 80
+      targetPort: 3000
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: meeting-platform-ingress
+  namespace: meeting-platform
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "500m"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["app.example.com", "api.example.com"]
+      secretName: meeting-platform-tls
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: meeting-platform-frontend
+                port:
+                  number: 80
+    - host: api.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: meeting-platform-api
+                port:
+                  number: 80
